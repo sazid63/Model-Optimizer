@@ -44,6 +44,7 @@ Changelog
 *Speculative Decoding*
 
 - Offline training of the plain DFlash draft now supports context parallelism (``training.cp_size > 1``); other DFlash-family setups with ``cp_size > 1`` now raise an error.
+- Add ``examples/speculative_decoding/scripts/evaluate_external_draft.py``: it measures the acceptance length of a standalone draft offline, by sampling the target once on SPEED-Bench and scoring any number of drafts against that trace. See the external draft guide.
 
 *Megatron Framework (M-LM / M-Bridge)*
 
