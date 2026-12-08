@@ -120,6 +120,8 @@ Changelog
 
 *Speculative Decoding*
 
+- ``dflash_freeze_base_model=False`` now trains the base model of DFlash, DFlash2, LiLiCorr, DSpark and Domino; the base forward ran under ``torch.no_grad()``, so the base stayed at its initial weights. Training with the base unfrozen now costs the matching activation memory.
+
 *Megatron Framework (M-LM / M-Bridge)*
 
 - Preserve model-specific hybrid stacks when selecting MoE expert layouts in Megatron-Bridge, and reject grouped GEMM when a custom factory returns sequential experts. Custom built stack ``ModuleSpec`` values are now rejected; assign a named factory function instead.
