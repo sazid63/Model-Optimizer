@@ -120,6 +120,9 @@ Changelog
 
 *Speculative Decoding*
 
+- The VLM data collator now applies ``VLM_MIN_PIXELS``/``VLM_MAX_PIXELS`` to images, not only video, and warns once when ``answer_only_loss`` yields an empty assistant mask for a whole batch.
+- The VLM data collator retries a processor call when a media file fails to open transiently (``VLM_MEDIA_LOAD_RETRIES``, default 4; ``VLM_MEDIA_RETRY_SLEEP``, default 0.5 s), instead of failing the whole job.
+
 *Megatron Framework (M-LM / M-Bridge)*
 
 - Preserve model-specific hybrid stacks when selecting MoE expert layouts in Megatron-Bridge, and reject grouped GEMM when a custom factory returns sequential experts. Custom built stack ``ModuleSpec`` values are now rejected; assign a named factory function instead.
