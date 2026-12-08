@@ -120,6 +120,8 @@ Changelog
 
 *Speculative Decoding*
 
+- LiLiCorr drafters exported by ModelOpt 0.47 and 0.48 failed to load in vLLM and SGLang, because the reranker MLPs were saved under positional ``nn.Sequential`` names. They are now exported as ``feature_norm`` and ``up_proj``/``down_proj``, the names both loaders use, and checkpoints with the old names still load for training. Re-export affected drafters.
+
 *Megatron Framework (M-LM / M-Bridge)*
 
 - Preserve model-specific hybrid stacks when selecting MoE expert layouts in Megatron-Bridge, and reject grouped GEMM when a custom factory returns sequential experts. Custom built stack ``ModuleSpec`` values are now rejected; assign a named factory function instead.
