@@ -25,6 +25,7 @@ import torch
 import torch.distributed.fsdp as fsdp
 from safetensors import safe_open
 from torch import nn
+from torch.nn.attention.flex_attention import create_mask
 from transformers import DynamicCache
 from transformers.models.deepseek_v4.configuration_deepseek_v4 import DeepseekV4Config
 from transformers.models.deepseek_v4.modeling_deepseek_v4 import (
@@ -43,7 +44,7 @@ from modelopt.torch.utils.plugins.hf_checkpoint_utils import (
 )
 
 from ..mtp.adapter import NativeMTPAdapter, NativeMTPCheckpointError, register_native_mtp_adapter
-from .dflash_flex_attention import _tiles, build_draft_block_mask, is_block_mask
+from .dflash_flex_attention import _tiles, is_block_mask
 from .modeling_fakebase import FakeBaseConfig, FakeBaseModel
 from .modeling_mtp import MTPModule, MTPModuleOutput, create_mtp_model
 
@@ -102,6 +103,11 @@ class DeepSeekV4MTPModule(MTPModule):
         bias = gate.e_score_correction_bias
         del gate.e_score_correction_bias
         gate.register_parameter("e_score_correction_bias", nn.Parameter(bias, requires_grad=False))
+
+    @property
+    def attention_window(self):
+        """The native sliding window, which EAGLE applies to every draft mask."""
+        return self.config.sliding_window
 
     def _fp32_control_modules(self):
         # The sink is owned directly by attention. Its child projections and norms stay BF16.
@@ -164,9 +170,8 @@ class DeepSeekV4MTPModule(MTPModule):
         # EAGLE's TTT mask addresses complete previous rounds. A sliding cache would evict them.
         if past_key_values is not None and past_key_values.get_seq_length() == 0:
             past_key_values = DynamicCache()
-        cached = past_key_values.get_seq_length() if past_key_values is not None else 0
         backend = self.config._attn_implementation if tokens.is_cuda else "eager"
-        mask = self._prepare_attention_mask(tokens, attention_mask, cached, backend)
+        mask = self._prepare_attention_mask(attention_mask, backend, tokens.dtype)
         _, kernel_options = _tiles(self.config.head_dim, tokens.device)
         self._maybe_init_rope(tokens.device)
         assert self.rotary_emb is not None
@@ -191,49 +196,17 @@ class DeepSeekV4MTPModule(MTPModule):
             self.norm(self.hc_head(raw)), raw, past_key_values if use_cache else None
         )
 
-    def build_block_mask(self, mask_mod, batch, length, kv_length, device):
-        """Intersect EAGLE's padding or TTT predicate with the native sliding window."""
-        window = self.config.sliding_window
-
-        def allowed(b, h, q, kv):
-            distance = q - kv % length
-            return (
-                (q < length)
-                & (kv < kv_length)
-                & (distance >= 0)
-                & (distance < window)
-                & mask_mod(b, h, q, kv)
-            )
-
-        return build_draft_block_mask(
-            allowed, batch, length, kv_length, device, {self.config.head_dim}
-        )
-
-    def _prepare_attention_mask(self, tokens, attention_mask, cached, backend):
-        if is_block_mask(attention_mask):
+    @staticmethod
+    def _prepare_attention_mask(attention_mask, backend, dtype):
+        if backend == "flex_attention" or not is_block_mask(attention_mask):
             return attention_mask
-        length = tokens.shape[1]
-        kv_length = cached + length
-        if backend == "flex_attention":
-            # Direct module callers may supply an additive mask instead of EAGLE's BlockMask.
-            def allowed(b, h, q, kv):
-                if attention_mask is None:
-                    return q >= 0
-                return (
-                    attention_mask[b, 0, q.clamp(max=length - 1), kv.clamp(max=kv_length - 1)] == 0
-                )
-
-            batch = attention_mask.shape[0] if attention_mask is not None else 1
-            return self.build_block_mask(allowed, batch, length, kv_length, tokens.device)
-        query_pos = torch.arange(length, device=tokens.device)[:, None]
-        key_pos = torch.arange(kv_length, device=tokens.device)[None, :] % length
-        local = (query_pos >= key_pos) & (query_pos - key_pos < self.config.sliding_window)
-        mask = (
-            tokens.new_zeros((1, 1, length, kv_length))
-            if attention_mask is None
-            else attention_mask
+        # Eager attention (CPU, or an eager draft) cannot read a BlockMask: densify its rule.
+        visible = create_mask(
+            attention_mask.mask_mod, *attention_mask.shape, attention_mask.kv_num_blocks.device
         )
-        return mask.masked_fill(~local, torch.finfo(tokens.dtype).min)
+        return torch.zeros(visible.shape, dtype=dtype, device=visible.device).masked_fill(
+            ~visible, torch.finfo(dtype).min
+        )
 
 
 @register_native_mtp_adapter

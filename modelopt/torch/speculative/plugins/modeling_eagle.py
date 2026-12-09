@@ -28,6 +28,8 @@ __all__ = ["EagleBaseModelOutput", "EagleModule"]
 class EagleModule(nn.Module):
     """Eagle module used in EAGLE model."""
 
+    attention_window: int | None = None
+
     def __init__(self, config, decoder_layer_cls, bias=False):
         """Init function for EagleModule."""
         super().__init__()

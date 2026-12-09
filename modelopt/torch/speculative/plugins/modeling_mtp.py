@@ -42,6 +42,9 @@ class MTPModuleOutput(NamedTuple):
 class MTPModule(nn.Module, ABC):
     """Native decoder contract; EAGLE owns round alignment, masks, HSM, and losses."""
 
+    # Native sliding window in sequence positions, applied by EAGLE's masks; None is full attention.
+    attention_window: int | None = None
+
     def __init__(self, config: PretrainedConfig, *, state_shape: tuple[int, ...] | None = None):
         """Describe the native state's trailing dimensions; default to one hidden vector."""
         super().__init__()
@@ -51,7 +54,7 @@ class MTPModule(nn.Module, ABC):
     def make_cache(self) -> Cache:
         """Keep every round's keys for EAGLE's training-time-test attention masks.
 
-        Native attention windows belong in the adapter's attention, not cache eviction.
+        Native attention windows belong in ``attention_window``, not cache eviction.
         """
         return DynamicCache()
 
@@ -157,7 +160,11 @@ def create_mtp_model(
             eagle_loss_decay_factor=cfg.mtp_loss_decay_factor,
             eagle_use_torch_compile=False,
             eagle_export_rope_scaling={},
-            eagle_architecture_config={"use_aux_hidden_state": False},
+            eagle_architecture_config={
+                "use_aux_hidden_state": False,
+                # EAGLE builds its masks in the format this backend consumes.
+                "_attn_implementation": mtp.config._attn_implementation,
+            },
         ),
         draft_module=mtp,
     )

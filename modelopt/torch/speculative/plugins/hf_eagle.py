@@ -437,24 +437,21 @@ class HFEagleModel(EagleModel):
         self._cached_attn_blk_masks = {}
         self._cached_attn_blk_mask_context = None
 
-    def _draft_block_mask_builder(self, device):
-        builder = getattr(self.eagle_module, "build_block_mask", None)
-        if (
-            builder
-            and device.type == "cuda"
-            and self.eagle_module.config._attn_implementation == "flex_attention"
-        ):
-            return builder
-        return None
+    def _with_draft_window(self, mask_mod, length):
+        """Restrict ``mask_mod`` to the draft's sliding window, measured in sequence positions."""
+        window = self.eagle_module.attention_window
+        if window is None:
+            return mask_mod
+
+        def windowed(b, h, q, kv):
+            # Keys are cached as whole rounds of ``length`` positions.
+            distance = q - kv % length
+            return mask_mod(b, h, q, kv) & (distance >= 0) & (distance < window)
+
+        return windowed
 
     def _get_ttt_attention_mask(self, batch_size, seq_length, ttt_step, *, device, dtype):
-        context = (
-            seq_length,
-            device,
-            dtype,
-            self.eagle_config._attn_implementation,
-            bool(self._draft_block_mask_builder(device)),
-        )
+        context = (seq_length, device, dtype, self.eagle_config._attn_implementation)
         if context != self._cached_attn_blk_mask_context:
             self._cached_attn_blk_masks.clear()
             self._cached_attn_blk_mask_context = context
@@ -473,7 +470,7 @@ class HFEagleModel(EagleModel):
         self, attention_mask, input_shape, past_key_values_length, device, dtype
     ):
         """Combine causal and padding constraints in the draft's attention format."""
-        if build_mask := self._draft_block_mask_builder(device):
+        if self.eagle_config._attn_implementation == "flex_attention":
             batch, length = input_shape
             kv_length = length + past_key_values_length
 
@@ -483,7 +480,18 @@ class HFEagleModel(EagleModel):
                     return causal
                 return causal & (attention_mask[b, kv.clamp(max=kv_length - 1)] == 1)
 
-            return build_mask(allowed, batch, length, kv_length, device)
+            return create_block_mask(
+                self._with_draft_window(allowed, length),
+                B=batch,
+                H=None,
+                Q_LEN=length,
+                KV_LEN=kv_length,
+                device=device,
+            )
+        if self.eagle_module.attention_window is not None:
+            raise NotImplementedError(
+                "Dense EAGLE masks do not apply the draft's sliding window; use flex_attention."
+            )
         # create causal mask
         # [bsz, seq_len] -> [bsz, 1, tgt_seq_len, src_seq_len]
         combined_attention_mask = None
@@ -595,13 +603,10 @@ class HFEagleModel(EagleModel):
         self, batch_size, seq_length, ttt_step, *, device, dtype
     ) -> BlockMask | torch.Tensor:
         """Return TTT attention_mask tensor of type BlockMask or Tensor depends on eagle attn impl."""
-        msk_func = get_ttt_msk_func(seq_length, ttt_step)
+        msk_func = self._with_draft_window(get_ttt_msk_func(seq_length, ttt_step), seq_length)
         dtypemin = torch.finfo(dtype).min
         q_len = seq_length
         kv_len = seq_length * (1 + ttt_step)
-        if build_mask := self._draft_block_mask_builder(device):
-            # All examples share the same cached-round visibility.
-            return build_mask(msk_func, 1, q_len, kv_len, device)
         if self.eagle_config._attn_implementation == "flex_attention":
             # Return block mask for flex attention
             block_mask = create_block_mask(
