@@ -86,6 +86,9 @@ def test_native_load_maps_weights_and_freezes_target(tmp_path, layout, scale_dty
 def test_native_decoder_trains_through_shared_eagle(tmp_path, mix):
     write_dsv4_mtp_checkpoint(tmp_path)
     model = create_native_mtp_boost_model(tmp_path, mtp_ttt_steps=3, mtp_mix_hidden_states=mix)
+    # EAGLE reads the draft's own config; this CPU test runs it with eager attention.
+    assert model.eagle_config._attn_implementation == "flex_attention"
+    model.eagle_config._attn_implementation = "eager"
     inputs = {
         "input_ids": torch.arange(7).unsqueeze(0),
         "attention_mask": torch.tensor([[1, 1, 1, 1, 1, 1, 0]]),
@@ -110,7 +113,6 @@ def test_native_decoder_trains_through_shared_eagle(tmp_path, mix):
         evaluation = model(**inputs)
     assert torch.isfinite(evaluation.loss)
     assert all(value == 0 for value in evaluation.train_acc[0][1:])
-    assert model.eagle_module.config._attn_implementation == "flex_attention"
 
 
 def test_native_meta_loading_keeps_rotary_buffers_real(tmp_path):

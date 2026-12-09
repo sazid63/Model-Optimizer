@@ -21,7 +21,7 @@ import os
 from typing import Any
 
 import torch
-from torch.nn.attention.flex_attention import BlockMask, create_block_mask
+from torch.nn.attention.flex_attention import BlockMask, create_block_mask, create_mask
 from transformers import Cache, DynamicCache, PreTrainedModel
 from transformers.models.llama.modeling_llama import LlamaDecoderLayer
 from transformers.utils import ModelOutput
@@ -352,7 +352,8 @@ class HFEagleModel(EagleModel):
 
         Args:
             config: The config for eagle decoder layers.
-            draft_module: Optional loaded draft; its config, dtype and placement are preserved.
+            draft_module: Optional loaded draft; its config becomes ``eagle_config``, and its
+                dtype and placement are preserved.
         """
         super().modify(config)
 
@@ -373,10 +374,16 @@ class HFEagleModel(EagleModel):
         if rope_scaling and "rope_theta" not in rope_scaling and "rope_theta" in arch_config:
             rope_scaling["rope_theta"] = arch_config["rope_theta"]
 
-        # Use the base model's config class so fields like max_position_embeddings are declared
-        # before transformers' rope standardization runs in __post_init__.
-        base_config_cls = type(self._base_llm_config)
-        self.eagle_config = base_config_cls.from_dict(arch_config)
+        if draft_module is None:
+            # Use the base model's config class so fields like max_position_embeddings are declared
+            # before transformers' rope standardization runs in __post_init__.
+            base_config_cls = type(self._base_llm_config)
+            self.eagle_config = base_config_cls.from_dict(arch_config)
+        else:
+            # Share the loaded draft's config, as EagleModule shares eagle_config: the mask format
+            # and the draft's attention kernel then read one backend.
+            self.eagle_config = draft_module.config
+            self.eagle_config.use_aux_hidden_state = arch_config["use_aux_hidden_state"]
         self.eagle_config.eagle_decoder_type = self.eagle_decoder_type
         self.eagle_config.draft_vocab_size = getattr(
             self.eagle_config, "draft_vocab_size", self.eagle_config.vocab_size
@@ -470,16 +477,16 @@ class HFEagleModel(EagleModel):
         self, attention_mask, input_shape, past_key_values_length, device, dtype
     ):
         """Combine causal and padding constraints in the draft's attention format."""
+        batch, length = input_shape
+        kv_length = length + past_key_values_length
+
+        def allowed(b, h, q, kv):
+            causal = kv <= q + past_key_values_length
+            if attention_mask is None:
+                return causal
+            return causal & (attention_mask[b, kv.clamp(max=kv_length - 1)] == 1)
+
         if self.eagle_config._attn_implementation == "flex_attention":
-            batch, length = input_shape
-            kv_length = length + past_key_values_length
-
-            def allowed(b, h, q, kv):
-                causal = kv <= q + past_key_values_length
-                if attention_mask is None:
-                    return causal
-                return causal & (attention_mask[b, kv.clamp(max=kv_length - 1)] == 1)
-
             return create_block_mask(
                 self._with_draft_window(allowed, length),
                 B=batch,
@@ -489,8 +496,12 @@ class HFEagleModel(EagleModel):
                 device=device,
             )
         if self.eagle_module.attention_window is not None:
-            raise NotImplementedError(
-                "Dense EAGLE masks do not apply the draft's sliding window; use flex_attention."
+            # A windowed draft's dense mask comes from the same rule, as in the TTT rounds.
+            visible = create_mask(
+                self._with_draft_window(allowed, length), batch, None, length, kv_length, device
+            )
+            return torch.zeros(visible.shape, dtype=dtype, device=device).masked_fill(
+                ~visible, torch.finfo(dtype).min
             )
         # create causal mask
         # [bsz, seq_len] -> [bsz, 1, tgt_seq_len, src_seq_len]

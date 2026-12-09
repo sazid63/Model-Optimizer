@@ -21,7 +21,6 @@ from typing import NamedTuple
 
 import torch
 from torch import nn
-from torch.nn.attention.flex_attention import BlockMask, create_mask
 from torch.utils.checkpoint import checkpoint
 from transformers import Cache, DynamicCache, PretrainedConfig, PreTrainedModel
 
@@ -102,33 +101,12 @@ class MTPModule(nn.Module, ABC):
             and hidden_states.shape[1] > 256
             and past_key_values is None
         ):
-            output = checkpoint(self._forward_with_backend, *args, use_reentrant=False)
+            output = checkpoint(self._forward, *args, use_reentrant=False)
         else:
-            output = self._forward_with_backend(*args)
+            output = self._forward(*args)
         return MTPModuleOutput(
             output.hidden_states, output.raw_hidden_states.flatten(2), output.past_key_values
         )
-
-    def _forward_with_backend(self, hidden_states, inputs_embeds, attention_mask, *args):
-        """Run ``_forward`` with the attention backend this device runs and a mask it reads."""
-        configured = backend = self.config._attn_implementation
-        if configured == "flex_attention" and not hidden_states.is_cuda:
-            # Flex runs on CUDA; CPU runs such as unit tests fall back to eager attention.
-            backend = "eager"
-        if backend != "flex_attention" and isinstance(attention_mask, BlockMask):
-            # Eager attention (CPU, or an eager draft) cannot read a BlockMask: densify its rule.
-            visible = create_mask(
-                attention_mask.mask_mod, *attention_mask.shape, attention_mask.kv_num_blocks.device
-            )
-            dtype = inputs_embeds.dtype
-            attention_mask = torch.zeros(visible.shape, dtype=dtype, device=visible.device)
-            attention_mask.masked_fill_(~visible, torch.finfo(dtype).min)
-        # Native layers read the backend from the shared config when called; restore it after.
-        self.config._attn_implementation = backend
-        try:
-            return self._forward(hidden_states, inputs_embeds, attention_mask, *args)
-        finally:
-            self.config._attn_implementation = configured
 
     @abstractmethod
     def _forward(
@@ -144,9 +122,7 @@ class MTPModule(nn.Module, ABC):
         """Consume EAGLE-aligned inputs in the native [batch, sequence, *state_shape] layout.
 
         Adapters handle native positions/state layouts and honor the supplied attention
-        mask and cache. The mask is already in the format of the backend that
-        ``config._attn_implementation`` holds during the call (eager on CPU for flex drafts).
-        With HSM, the cache is None; otherwise it accumulates across rounds.
+        mask and cache. With HSM, the cache is None; otherwise it accumulates across rounds.
         """
         raise NotImplementedError
 
@@ -170,6 +146,8 @@ def create_mtp_model(
     ):
         raise ValueError("Native MTP and target must have matching hidden and vocabulary sizes")
     frozen_keys = list(base_model.state_dict())
+    # EAGLE shares the native config as eagle_config and adds its own fields; save it first.
+    mtp_config = mtp.config.to_dict()
     # Use shared initialization without recording an EAGLE conversion that cannot restore MTP.
     EagleDMRegistry.register_subclass(type(base_model), "base_model_class")
     model = EagleDMRegistry.convert(base_model)
@@ -184,17 +162,13 @@ def create_mtp_model(
             eagle_loss_decay_factor=cfg.mtp_loss_decay_factor,
             eagle_use_torch_compile=False,
             eagle_export_rope_scaling={},
-            eagle_architecture_config={
-                "use_aux_hidden_state": False,
-                # EAGLE builds its masks in the format this backend consumes.
-                "_attn_implementation": mtp.config._attn_implementation,
-            },
+            eagle_architecture_config={"use_aux_hidden_state": False},
         ),
         draft_module=mtp,
     )
     if cfg.mtp_use_torch_compile:
         model._eagle_loss = torch.compile(model._eagle_loss, dynamic=False, fullgraph=True)
-    model.config.mtp_config = mtp.config.to_dict()
+    model.config.mtp_config = mtp_config
     model.config.mtp_boost = cfg.model_dump()
     model.mtp_config = cfg
     model.is_native_mtp_boost = True
