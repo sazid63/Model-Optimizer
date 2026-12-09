@@ -997,19 +997,19 @@ class HFEagleModel(EagleModel):
         draft_tokens = []
         for step in range(steps):
             b, seq_length = eagle_ids.shape
-            eagle_attention_mask = self._prepare_decoder_attention_mask(
-                None,
-                (b, seq_length),
-                0,
-                eagle_input_hidden_states.device,
-                eagle_input_hidden_states.dtype,
-            )
-
             # Use SDPA attention during generation for both stability and performance
             with (
                 temporary_set_config_value(self.eagle_config, "_attn_implementation", "sdpa"),
                 self._nvtx_range("eagle_forward"),
             ):
+                # Build the mask under SDPA too, so its format matches the kernel.
+                eagle_attention_mask = self._prepare_decoder_attention_mask(
+                    None,
+                    (b, seq_length),
+                    0,
+                    eagle_input_hidden_states.device,
+                    eagle_input_hidden_states.dtype,
+                )
                 _, eagle_prenorm_h, eagle_logits, _ = self._eagle_forward(
                     eagle_input_hidden_states,
                     self._base_model_embeddings(eagle_ids),
