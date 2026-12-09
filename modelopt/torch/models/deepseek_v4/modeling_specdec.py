@@ -25,7 +25,6 @@ import torch
 import torch.distributed.fsdp as fsdp
 from safetensors import safe_open
 from torch import nn
-from torch.nn.attention.flex_attention import create_mask
 from transformers import DynamicCache
 from transformers.models.deepseek_v4.configuration_deepseek_v4 import DeepseekV4Config
 from transformers.models.deepseek_v4.modeling_deepseek_v4 import (
@@ -43,7 +42,7 @@ from modelopt.torch.speculative.mtp.adapter import (
     NativeMTPCheckpointError,
     register_native_mtp_adapter,
 )
-from modelopt.torch.speculative.plugins.dflash_flex_attention import _tiles, is_block_mask
+from modelopt.torch.speculative.plugins.dflash_flex_attention import _tiles
 from modelopt.torch.speculative.plugins.modeling_fakebase import FakeBaseConfig, FakeBaseModel
 from modelopt.torch.speculative.plugins.modeling_mtp import (
     MTPModule,
@@ -177,42 +176,22 @@ class DeepSeekV4MTPModule(MTPModule):
         # EAGLE's TTT mask addresses complete previous rounds. A sliding cache would evict them.
         if past_key_values is not None and past_key_values.get_seq_length() == 0:
             past_key_values = DynamicCache()
-        backend = self.config._attn_implementation if tokens.is_cuda else "eager"
-        mask = self._prepare_attention_mask(attention_mask, backend, tokens.dtype)
         _, kernel_options = _tiles(self.config.head_dim, tokens.device)
         self._maybe_init_rope(tokens.device)
         assert self.rotary_emb is not None
-        # Restore the requested backend after CPU execution so later CUDA placement uses it.
-        configured_backend = self.config._attn_implementation
-        self.config._attn_implementation = backend
-        try:
-            raw = self.decoder(
-                hidden_states,
-                input_ids=input_ids,
-                position_embeddings={
-                    "main": self.rotary_emb(tokens, position_ids=position_ids, layer_type="main")
-                },
-                position_ids=position_ids,
-                attention_mask=mask,
-                kernel_options=kernel_options,
-                past_key_values=past_key_values if use_cache else None,
-            )
-        finally:
-            self.config._attn_implementation = configured_backend
+        raw = self.decoder(
+            hidden_states,
+            input_ids=input_ids,
+            position_embeddings={
+                "main": self.rotary_emb(tokens, position_ids=position_ids, layer_type="main")
+            },
+            position_ids=position_ids,
+            attention_mask=attention_mask,
+            kernel_options=kernel_options,
+            past_key_values=past_key_values if use_cache else None,
+        )
         return MTPModuleOutput(
             self.norm(self.hc_head(raw)), raw, past_key_values if use_cache else None
-        )
-
-    @staticmethod
-    def _prepare_attention_mask(attention_mask, backend, dtype):
-        if backend == "flex_attention" or not is_block_mask(attention_mask):
-            return attention_mask
-        # Eager attention (CPU, or an eager draft) cannot read a BlockMask: densify its rule.
-        visible = create_mask(
-            attention_mask.mask_mod, *attention_mask.shape, attention_mask.kv_num_blocks.device
-        )
-        return torch.zeros(visible.shape, dtype=dtype, device=visible.device).masked_fill(
-            ~visible, torch.finfo(dtype).min
         )
 
 
