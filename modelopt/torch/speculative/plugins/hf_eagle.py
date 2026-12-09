@@ -21,7 +21,7 @@ import os
 from typing import Any
 
 import torch
-from torch.nn.attention.flex_attention import BlockMask, create_block_mask, create_mask
+from torch.nn.attention.flex_attention import BlockMask, create_mask
 from transformers import Cache, DynamicCache, PreTrainedModel
 from transformers.models.llama.modeling_llama import LlamaDecoderLayer
 from transformers.utils import ModelOutput
@@ -40,6 +40,7 @@ from ..utils import (
     get_ttt_msk_func,
     temporary_set_config_value,
 )
+from .dflash_flex_attention import build_draft_block_mask
 from .modeling_eagle import EagleBaseModelOutput, EagleModule
 from .modeling_fakebase import (
     _BASE_MODEL_PATHS,
@@ -487,13 +488,13 @@ class HFEagleModel(EagleModel):
             return causal & (attention_mask[b, kv.clamp(max=kv_length - 1)] == 1)
 
         if self.eagle_config._attn_implementation == "flex_attention":
-            return create_block_mask(
+            return build_draft_block_mask(
                 self._with_draft_window(allowed, length),
-                B=batch,
-                H=None,
-                Q_LEN=length,
-                KV_LEN=kv_length,
-                device=device,
+                batch,
+                length,
+                kv_length,
+                device,
+                (self.eagle_config.head_dim,),
             )
         if self.eagle_module.attention_window is not None:
             # A windowed draft's dense mask comes from the same rule, as in the TTT rounds.
@@ -620,8 +621,8 @@ class HFEagleModel(EagleModel):
         kv_len = seq_length * (1 + ttt_step)
         if self.eagle_config._attn_implementation == "flex_attention":
             # Return block mask for flex attention
-            block_mask = create_block_mask(
-                msk_func, B=None, H=None, Q_LEN=q_len, KV_LEN=kv_len, device=device
+            block_mask = build_draft_block_mask(
+                msk_func, None, q_len, kv_len, device, (self.eagle_config.head_dim,)
             )
             return block_mask
         else:
