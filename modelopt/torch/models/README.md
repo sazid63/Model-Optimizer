@@ -82,6 +82,15 @@ on top of the generic ones in the vLLM plugin modules
 `modeling_ptq_vllm` the same way, after those. A package that only holds vLLM modeling
 (`glm5_next`) has no `specs.py`.
 
+## MTP modeling
+
+A model whose checkpoint ships native MTP layers can train them as a speculative-decoding drafter
+from `<model_type>/modeling_mtp.py`. It subclasses the generic `MTPModule`
+(`modelopt/torch/speculative/plugins/modeling_mtp.py`), which trains through the shared EAGLE
+forward, and registers a `NativeMTPAdapter` on import for `create_native_mtp_boost_model` to find.
+The speculative plugins import every package's `modeling_mtp` with `import_model_modules`, as the
+quantization plugins do for `modeling_ptq`.
+
 ## Sections
 
 A `ModelSpec` holds one attribute per section, each `None` unless the model fills it:
