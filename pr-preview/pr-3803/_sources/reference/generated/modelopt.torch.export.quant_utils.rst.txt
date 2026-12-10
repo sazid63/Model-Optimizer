@@ -63,5 +63,6 @@ quant\_utils
       sync_tied_input_amax
       to_quantized_weight
       uses_iq_quantization
+      uses_prq_quantization
    
    

@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="green" data-content_root="./">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Index - Model Optimizer 0.0.1.dev1+gf961a81ef</title><link rel="index" title="Index" href="#" /><link rel="search" title="Search" href="search.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Index - Model Optimizer 0.0.1.dev1+g6914fb8d8</title><link rel="index" title="Index" href="#" /><link rel="search" title="Search" href="search.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=e1a1ceaf" />
@@ -373,6 +373,8 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="reference/generated/modelopt.torch.fastgen.methods.pdd.html#modelopt.torch.fastgen.methods.pdd.PDDPipeline.__init__">(PDDPipeline method)</a>
 </li>
         <li><a href="reference/generated/modelopt.onnx.autocast.precisionconverter.html#modelopt.onnx.autocast.precisionconverter.PrecisionConverter.__init__">(PrecisionConverter method)</a>
+</li>
+        <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.__init__">(PRQFormat method)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.pruning.pruning_mixin.html#modelopt.torch.puzzletron.pruning.pruning_mixin.PruningMixIn.__init__">(PruningMixIn method)</a>
 </li>
@@ -1275,6 +1277,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="reference/generated/modelopt.torch.nas.utils.html#modelopt.torch.nas.utils.set_modelopt_patches_enabled.clone">clone() (set_modelopt_patches_enabled method)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.codebook">codebook() (in module modelopt.torch.quantization.prq)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.quantization.calib.bias.html#modelopt.torch.quantization.calib.bias.BiasCalibrator.collect">collect() (BiasCalibrator method)</a>
 
       <ul>
@@ -1417,10 +1421,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="reference/generated/modelopt.onnx.quantization.autotune.html#modelopt.onnx.quantization.autotune.Config">Config (class in modelopt.onnx.quantization.autotune)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.fastgen.methods.dmd.html#modelopt.torch.fastgen.methods.dmd.DMDPipeline.config">config (DMDPipeline attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference/generated/modelopt.torch.fastgen.methods.dmd.html#modelopt.torch.fastgen.methods.dmd.DMDPipeline.config">config (DMDPipeline attribute)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.opt.dynamic.html#modelopt.torch.opt.dynamic.DynamicSpace.config">config() (DynamicSpace method)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.nas.autonas.html#modelopt.torch.nas.autonas.AutoNASModeDescriptor.config_class">config_class (AutoNASModeDescriptor property)</a>
@@ -3091,6 +3095,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="reference/generated/modelopt.torch.models.html#modelopt.torch.models.PTQSpec.generation_unsupported">generation_unsupported (PTQSpec attribute)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.generator">generator (PRQFormat attribute)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.anymodel.converter.converter_factory.html#modelopt.torch.puzzletron.anymodel.converter.converter_factory.ConverterFactory.get">get() (ConverterFactory class method)</a>
 
       <ul>
@@ -3178,6 +3184,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="reference/generated/modelopt.torch.quantization.extensions.html#modelopt.torch.quantization.extensions.get_cuda_ext_ggml">get_cuda_ext_ggml() (in module modelopt.torch.quantization.extensions)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.extensions.html#modelopt.torch.quantization.extensions.get_cuda_ext_mx">get_cuda_ext_mx() (in module modelopt.torch.quantization.extensions)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.extensions.html#modelopt.torch.quantization.extensions.get_cuda_ext_prq">get_cuda_ext_prq() (in module modelopt.torch.quantization.extensions)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.utils.perf.html#modelopt.torch.utils.perf.get_cuda_memory_stats">get_cuda_memory_stats() (in module modelopt.torch.utils.perf)</a>
 </li>
@@ -7334,6 +7342,13 @@ data-aria-dark="Switch to auto color mode">
 </li>
       </ul></li>
       <li>
+    modelopt.torch.quantization.prq
+
+      <ul>
+        <li><a href="reference/generated/modelopt.torch.quantization.prq.html#module-modelopt.torch.quantization.prq">module</a>
+</li>
+      </ul></li>
+      <li>
     modelopt.torch.quantization.qtensor
 
       <ul>
@@ -8656,6 +8671,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.plugins.html#module-modelopt.torch.quantization.plugins">modelopt.torch.quantization.plugins</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.quantization.prq.html#module-modelopt.torch.quantization.prq">modelopt.torch.quantization.prq</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.quantization.qtensor.html#module-modelopt.torch.quantization.qtensor">modelopt.torch.quantization.qtensor</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.qtensor.base_qtensor.html#module-modelopt.torch.quantization.qtensor.base_qtensor">modelopt.torch.quantization.qtensor.base_qtensor</a>
@@ -8998,6 +9015,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
         <li><a href="reference/generated/modelopt.torch.peft.mode.html#modelopt.torch.peft.mode.PEFTModeDescriptor.name">(PEFTModeDescriptor property)</a>
 </li>
+        <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.name">(PRQFormat attribute)</a>
+</li>
         <li><a href="reference/generated/modelopt.torch.puzzletron.puzzletron_nas_plugin.html#modelopt.torch.puzzletron.puzzletron_nas_plugin.PuzzletronDescriptor.name">(PuzzletronDescriptor property)</a>
 </li>
         <li><a href="reference/generated/modelopt.torch.quantization.utils.html#modelopt.torch.quantization.utils.SharedQuantState.name">(SharedQuantState attribute)</a>
@@ -9276,6 +9295,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="reference/generated/modelopt.torch.quantization.ggml.html#modelopt.torch.quantization.ggml.GGMLFormat.num_choices">num_choices (GGMLFormat attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.sparsity.attention_sparsity.config.html#modelopt.torch.sparsity.attention_sparsity.config.CalibrationConfig.num_decode_tokens">num_decode_tokens (CalibrationConfig attribute)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.num_entries">num_entries (PRQFormat property)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.block_config.html#modelopt.torch.puzzletron.block_config.MoEConfig.num_experts_per_tok">num_experts_per_tok (MoEConfig attribute)</a>
 </li>
@@ -9627,8 +9648,6 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="reference/generated/modelopt.torch.export.trtllm.tensorrt_llm_type.html#modelopt.torch.export.trtllm.tensorrt_llm_type.LayerNormPositionType.post_layernorm">(LayerNormPositionType attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/generated/modelopt.torch.trace.modules.concat.html#modelopt.torch.trace.modules.concat.ConcatNodeProcessor.post_process">post_process() (ConcatNodeProcessor method)</a>
 
       <ul>
@@ -9645,6 +9664,8 @@ data-aria-dark="Switch to auto color mode">
         <li><a href="reference/generated/modelopt.onnx.export.html#modelopt.onnx.export.ONNXQuantExporter.post_process">(ONNXQuantExporter static method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/generated/modelopt.torch.models.html#modelopt.torch.models.PTQSpec.post_ptq_generation_unsupported">post_ptq_generation_unsupported (PTQSpec attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.model_quant.html#modelopt.torch.quantization.model_quant.postprocess_amax">postprocess_amax() (in module modelopt.torch.quantization.model_quant)</a>
@@ -9764,6 +9785,10 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="reference/generated/modelopt.torch.quantization.utils.html#modelopt.torch.quantization.utils.promote_nvfp4_static_quantizers">promote_nvfp4_static_quantizers() (in module modelopt.torch.quantization.utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.quantization.utils.html#modelopt.torch.quantization.utils.promote_static_block_weight_quantizers">promote_static_block_weight_quantizers() (in module modelopt.torch.quantization.utils)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.prq_fake_quant">prq_fake_quant() (in module modelopt.torch.quantization.prq)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat">PRQFormat (class in modelopt.torch.quantization.prq)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.prune.pruning.html#modelopt.torch.prune.pruning.prune">prune() (in module modelopt.torch.prune.pruning)</a>
 
@@ -10815,6 +10840,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="reference/generated/modelopt.torch.distill.config.html#modelopt.torch.distill.config.BypassConfig.seed">seed (BypassConfig attribute)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.seed_bits">seed_bits (PRQFormat attribute)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.export.quant_utils.html#modelopt.torch.export.quant_utils.seed_carried_over_exclusions">seed_carried_over_exclusions() (in module modelopt.torch.export.quant_utils)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.opt.dynamic.html#modelopt.torch.opt.dynamic.DynamicSpace.select">select() (DynamicSpace method)</a>
@@ -10933,10 +10960,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="reference/generated/modelopt.torch.puzzletron.utils.checkpoint_manager.html#modelopt.torch.puzzletron.utils.checkpoint_manager.ScoringCheckpointManager.should_skip_batch">should_skip_batch() (ScoringCheckpointManager method)</a>
 </li>
-      <li><a href="reference/generated/modelopt.torch.quantization.config.html#modelopt.torch.quantization.config.AWQClipCalibConfig.shrink_step">shrink_step (AWQClipCalibConfig attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference/generated/modelopt.torch.quantization.config.html#modelopt.torch.quantization.config.AWQClipCalibConfig.shrink_step">shrink_step (AWQClipCalibConfig attribute)</a>
+</li>
       <li><a href="reference/generated/modelopt.torch.utils.random.html#modelopt.torch.utils.random.shuffle">shuffle() (in module modelopt.torch.utils.random)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.utils.logging.html#modelopt.torch.utils.logging.silence_matched_warnings">silence_matched_warnings() (in module modelopt.torch.utils.logging)</a>
@@ -11585,6 +11612,8 @@ data-aria-dark="Switch to auto color mode">
       </ul></li>
       <li><a href="reference/generated/modelopt.torch.export.quant_utils.html#modelopt.torch.export.quant_utils.uses_iq_quantization">uses_iq_quantization() (in module modelopt.torch.export.quant_utils)</a>
 </li>
+      <li><a href="reference/generated/modelopt.torch.export.quant_utils.html#modelopt.torch.export.quant_utils.uses_prq_quantization">uses_prq_quantization() (in module modelopt.torch.export.quant_utils)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -11714,6 +11743,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="reference/generated/modelopt.torch.utils.mlflow.html#modelopt.torch.utils.mlflow.Tool.variant">variant (Tool attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.torch.utils.mlflow.html#modelopt.torch.utils.mlflow.Tool.variant_help">variant_help (Tool attribute)</a>
+</li>
+      <li><a href="reference/generated/modelopt.torch.quantization.prq.html#modelopt.torch.quantization.prq.PRQFormat.vector_size">vector_size (PRQFormat attribute)</a>
 </li>
       <li><a href="reference/generated/modelopt.onnx.quantization.autotune.html#modelopt.onnx.quantization.autotune.Config.verbose">verbose (Config attribute)</a>
 </li>
